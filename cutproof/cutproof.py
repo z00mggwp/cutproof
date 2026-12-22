@@ -43,6 +43,30 @@ def to_page(element):
     return total
 
 
+def shape(element):
+    """The outline of a simple shape. Inkscape 1.1 would turn its numbers into pixels first."""
+    def get(key, default="0"):
+        value = element.get(key) or default
+        return in_mm(value) * 96 / 25.4
+
+    tag = name(element)
+    if tag == "line":
+        return f"M {get('x1')} {get('y1')} L {get('x2')} {get('y2')}"
+    if tag in ("circle", "ellipse"):
+        x, y = get("cx"), get("cy")
+        a, b = (get("r"), get("r")) if tag == "circle" else (get("rx"), get("ry"))
+        return f"M {x + a} {y} A {a} {b} 0 0 1 {x} {y + b} A {a} {b} 0 0 1 {x - a} {y} A {a} {b} 0 0 1 {x} {y - b} A {a} {b} 0 0 1 {x + a} {y} Z"
+    if tag == "rect":
+        x, y, w, h = get("x"), get("y"), get("width"), get("height")
+        a, b = get("rx", element.get("ry") or "0"), get("ry", element.get("rx") or "0")
+        a, b = min(a, w / 2), min(b, h / 2)
+        if a <= 0 or b <= 0:
+            return f"M {x} {y} H {x + w} V {y + h} H {x} Z"
+        return (f"M {x + a} {y} H {x + w - a} A {a} {b} 0 0 1 {x + w} {y + b} V {y + h - b} A {a} {b} 0 0 1 {x + w - a} {y + h} "
+                f"H {x + a} A {a} {b} 0 0 1 {x} {y + h - b} V {y + b} A {a} {b} 0 0 1 {x + a} {y} Z")
+    return None
+
+
 def visible_things(node, hidden=False):
     """Everything that is drawn, as (element, is it hidden?), without marks and definitions."""
     for child in node:
@@ -77,7 +101,7 @@ class Drawing:
 
     def lines(self, element):
         """The outline as a list of parts, each a list of curves with four points, in mm."""
-        path = element.path if isinstance(element, inkex.PathElement) else element.get_path()
+        path = shape(element) or (element.path if isinstance(element, inkex.PathElement) else element.get_path())
         curves = Path(path).to_absolute().transform(to_page(element)).to_superpath()
         parts = []
         for sub in curves:

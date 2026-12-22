@@ -184,3 +184,16 @@ def test_finds_every_overlap():
             assert again == pytest.approx(both, abs=0.11)
         elif both < 0.25:
             assert again == 0
+
+
+def test_simple_shapes():
+    def bounds(body):
+        document = svg(body)
+        points = [p for part in cutproof.Drawing(document).lines(document[0]) for s in part for p in (s[0], s[3])]
+        return [round(f(p[i] for p in points), 2) for i in (0, 1) for f in (min, max)]
+
+    assert bounds(rect(10, 20, 30, 40)) == [10, 40, 20, 60]
+    assert bounds(rect(10, 20, 30, 40, 'rx="5"')) == [10, 40, 20, 60]
+    assert bounds('<circle cx="50" cy="40" r="10"/>') == [40, 60, 30, 50]
+    assert bounds('<ellipse cx="50" cy="40" rx="10" ry="5"/>') == [40, 60, 35, 45]
+    assert bounds('<line x1="1" y1="2" x2="3" y2="4"/>') == [1, 3, 2, 4]
