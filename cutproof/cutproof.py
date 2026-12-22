@@ -3,7 +3,6 @@
 https://github.com/z00mggwp/cutproof, MIT license
 """
 import inkex
-from inkex import units
 from inkex.paths import CubicSuperPath, Path
 
 from cutproof_lines import Cuts, at, dist, line
@@ -16,9 +15,10 @@ TINY = 1.0  # mm: a smaller piece falls through the grid or burns away
 
 
 class Finding:
-    def __init__(self, kind, title, why, points=(), elements=()):
+    def __init__(self, kind, title, why, points=(), elements=(), owners=()):
         self.kind, self.title, self.why = kind, title, why
         self.points, self.elements = list(points), list(elements)
+        self.owners = list(owners)  # the object of each point
 
 
 def name(element):
@@ -64,7 +64,7 @@ class Drawing:
         self.real_size = bool(width) and width.strip().endswith(("mm", "cm", "in", "pt", "pc"))
         width_mm = None
         if width and not width.strip().endswith("%"):
-            width_mm = units.convert_unit(width, "mm")
+            width_mm = in_mm(width)
         if len(box) == 4 and box[2] and box[3]:
             self.left, self.top, self.width, self.height = box
             self.mm = width_mm / box[2] if width_mm else 25.4 / 96
@@ -73,7 +73,7 @@ class Drawing:
             self.left = self.top = 0
             self.width = (width_mm or 0) / self.mm
             height = svg.get("height") or ""
-            self.height = 0 if not height or height.strip().endswith("%") else units.convert_unit(height, "mm") / self.mm
+            self.height = 0 if not height or height.strip().endswith("%") else in_mm(height) / self.mm
 
     def lines(self, element):
         """The outline as a list of parts, each a list of curves with four points, in mm."""
@@ -125,6 +125,15 @@ def painted(element):
         stroke = "none"
     fill = str(style.get("fill", "black")).lower()
     return (None if stroke in ("none", "") else stroke), fill not in ("none", "") and number(style.get("fill-opacity", "1")) > 0
+
+
+def in_mm(size):
+    """"8in" is 203.2. The converter of Inkscape changed between its versions."""
+    size = size.strip()
+    for unit, mm in (("mm", 1), ("cm", 10), ("in", 25.4), ("pt", 25.4 / 72), ("pc", 25.4 / 6), ("px", 25.4 / 96)):
+        if size.endswith(unit):
+            return number(size[:-2], 0.0) * mm
+    return number(size, 0.0) * 25.4 / 96
 
 
 def count(n, one, many):
@@ -221,7 +230,7 @@ def look(svg, repair=False):
     found = []
 
     def add(kind, title, why, spots=(), elements=()):
-        found.append(Finding(kind, title, why, [s[0] for s in spots], elements or list(dict.fromkeys(s[1] for s in spots))))
+        found.append(Finding(kind, title, why, [s[0] for s in spots], elements or list(dict.fromkeys(s[1] for s in spots)), [s[1] for s in spots]))
 
     if double:
         add("double", f"{length(double_mm)} would be cut twice",
@@ -269,17 +278,19 @@ def mark(svg, found):
     size = max(2.0, min(6.0, max(drawing.width, drawing.height) * drawing.mm / 60)) * unit
     for i, finding in enumerate(found, 1):
         points = [(x / drawing.mm, y / drawing.mm) for x, y in finding.points]
+        owners = finding.owners if points else []
         if not points:
             for element in finding.elements:
                 spot = place(element)
                 if spot:
                     points.append(spot)
+                    owners.append(element)
         shown = []
-        for p in points:
-            # One ring is enough for things that are close together
-            if len(shown) >= 200 or any(dist(p, q) < size * 2.4 for q in shown):
+        for p, owner in zip(points, owners):
+            # One ring is enough for things that are close together, and for a small object
+            if len(shown) >= 200 or any(dist(p, q) < size * (8 if owner is other else 2.4) for q, other in shown):
                 continue
-            shown.append(p)
+            shown.append((p, owner))
             ring = inkex.Circle.new(p, size)
             ring.style = inkex.Style({"fill": "none", "stroke": "#d6006c", "stroke-width": str(size / 6)})
             label = inkex.TextElement()
