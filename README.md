@@ -12,7 +12,7 @@ An Inkscape extension for everybody who cuts with a laser, a Cricut, a Silhouett
 2. In Inkscape, look under **Edit > Preferences > System** for **User extensions** and open that folder. Unpack the zip there.
 3. Restart Inkscape. There is now **Extensions > Cut Proof** with **Check**, **Repair** and **Remove Marks**.
 
-It works with Inkscape 1.1 and newer. It needs nothing else and does not connect to the internet.
+It is tested in Inkscape 1.4. In Inkscape 1.1 the checks are tested, but not the marks in the window. It needs nothing else and does not connect to the internet.
 
 ## What it finds
 
