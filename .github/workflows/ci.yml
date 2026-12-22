@@ -11,7 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q && sudo apt-get install -yq inkscape python3-pytest python3-lxml python3-numpy python3-cssselect xvfb && inkscape --version
       - run: PYTHONPATH=/usr/share/inkscape/extensions /usr/bin/python3 -m pytest -q tests
-      - run: xvfb-run -a bash tests/inkscape.sh
+      - if: success() || failure()
+        run: xvfb-run -a bash tests/inkscape.sh
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest' && !cancelled()
         with: { name: picture, path: dist }

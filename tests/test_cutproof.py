@@ -132,7 +132,8 @@ def test_as_inkscape_calls_it(tmp_path, capsys):
     assert "2 things to look at" in said and "80 mm would be cut twice" in said
     assert marked.count("<circle") >= 2
     again = run("check", marked, tmp_path)
-    assert again.count("<circle") == marked.count("<circle"), "the marks are not checked"
+    # Nothing at all means for Inkscape that the drawing stays as it is
+    assert not again or again.count("<circle") == marked.count("<circle"), "the marks are not checked"
     assert "2 things to look at" in capsys.readouterr().err
     assert "<circle" not in run("clear", marked, tmp_path)
     fixed = run("repair", marked, tmp_path)
@@ -161,4 +162,25 @@ def test_many_lines_quickly():
         for j in range(100):
             twice += cuts.add(line((i * 2, j * 2), (i * 2 + 2, j * 2)))[0] + cuts.add(line((i * 2, j * 2), (i * 2, j * 2 + 2)))[0]
     assert twice == 0
-    assert time.time() - t < 20
+    assert time.time() - t < 10
+
+
+def test_finds_every_overlap():
+    """Compares the quick search with a slow and simple one."""
+    import random
+    rnd = random.Random(5)
+    for _ in range(300):
+        a = rnd.uniform(0, math.tau)
+        x, y = rnd.uniform(-500, 500), rnd.uniform(-500, 500)
+        p = lambda t: (x + math.cos(a) * t, y + math.sin(a) * t)
+        ends = [sorted(rnd.uniform(0, rnd.choice((3, 30, 300))) for _ in range(2)) for _ in range(2)]
+        if min(e[1] - e[0] for e in ends) < 1:
+            continue
+        both = min(ends[0][1], ends[1][1]) - max(ends[0][0], ends[1][0])
+        cuts = Cuts()
+        cuts.add(line(p(ends[0][0]), p(ends[0][1])))
+        again, _rest = cuts.add(line(p(ends[1][1]), p(ends[1][0])))
+        if both > 0.35:
+            assert again == pytest.approx(both, abs=0.11)
+        elif both < 0.25:
+            assert again == 0

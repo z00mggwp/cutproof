@@ -64,8 +64,11 @@ class Cuts:
         angle = math.atan2(b[1] - a[1], b[0] - a[0]) % math.pi
         steps = 360  # half a degree each
         slot = round(angle / math.pi * steps)
-        mine = (min(a[0], b[0]) // 20, max(a[0], b[0]) // 20, min(a[1], b[1]) // 20, max(a[1], b[1]) // 20)
-        squares = {(x, y) for x in _some(mine[0], mine[1]) for y in _some(mine[2], mine[3])}
+        # A post every millimetre and at both ends. An overlap begins at an end of one of the two lines,
+        # and there the other line has a post within half a millimetre: in one of the four nearest squares.
+        n = max(1, math.ceil(length))
+        posts = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+        squares = {(math.floor(x + i), math.floor(y + j)) for x, y in posts for i in (-0.5, 0.5) for j in (-0.5, 0.5)}
         ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
         seen, holes = set(), []
         for x, y in squares:
@@ -83,8 +86,9 @@ class Cuts:
                     span = along[1] - along[0]
                     if all(abs(away[0] + (away[1] - away[0]) * (t - along[0]) / span) < NEAR for t in (lo, hi)):
                         holes.append((0.0 if lo < NEAR else lo, length if hi > length - NEAR else hi))
-        for x, y in squares:
-            self.straight[(slot % steps, x, y)].append((a, b))
+        me = (a, b)
+        for x, y in {(math.floor(x), math.floor(y)) for x, y in posts}:
+            self.straight[(slot % steps, x, y)].append(me)
         if not holes:
             return 0.0, [seg]
         left = without((0.0, length), holes)
@@ -105,8 +109,3 @@ class Cuts:
                             return sum(dist(p, q) for p, q in zip(fine, fine[1:])), []
         self.curves[(x, y)].append(points)
         return 0.0, [seg]
-
-
-def _some(a, b):
-    """The squares from a to b, and the ones beside them."""
-    return range(int(a) - 1, int(b) + 2) if b - a < 200 else range(int(a) - 1, int(a) + 200)

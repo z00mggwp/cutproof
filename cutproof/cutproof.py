@@ -108,7 +108,8 @@ class Drawing:
 
 def painted(element):
     """(colour of the line or None, is it filled?)"""
-    style = element.specified_style()
+    # Inkscape 1.1 and older have only composed_style
+    style = element.specified_style() if hasattr(inkex.BaseElement, "specified_style") else element.composed_style()
     stroke = str(style.get("stroke", "none")).lower()
     if number(style.get("stroke-opacity", "1")) == 0:
         stroke = "none"
