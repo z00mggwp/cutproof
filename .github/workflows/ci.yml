@@ -1,0 +1,28 @@
+name: CI
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq inkscape python3-pytest python3-lxml python3-numpy python3-cssselect xvfb && inkscape --version
+      - run: PYTHONPATH=/usr/share/inkscape/extensions /usr/bin/python3 -m pytest -q tests
+      - run: xvfb-run -a bash tests/inkscape.sh
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && !cancelled()
+        with: { name: picture, path: dist }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp LICENSE cutproof/ && zip -r cutproof.zip cutproof && sha256sum cutproof.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" cutproof.zip SHA256SUMS --title "$GITHUB_REF_NAME" --notes "$(awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md)"

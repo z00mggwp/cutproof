@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>Check</name>
+  <id>io.github.z00mggwp.cutproof.check</id>
+  <param name="job" type="string" gui-hidden="true">check</param>
+  <effect needs-live-preview="false">
+    <object-type>all</object-type>
+    <effects-menu>
+      <submenu name="Cut Proof"/>
+    </effects-menu>
+    <menu-tip>Finds what goes wrong at a laser cutter or cutting plotter, and marks it</menu-tip>
+  </effect>
+  <script>
+    <command location="inx" interpreter="python">cutproof.py</command>
+  </script>
+</inkscape-extension>

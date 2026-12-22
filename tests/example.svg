@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="105mm" viewBox="0 0 180 105">
+  <g style="fill:none;stroke:#1a1a1a;stroke-width:0.6;stroke-linejoin:round">
+    <rect id="side" x="12" y="14" width="42" height="34"/>
+    <rect id="front" x="54" y="14" width="42" height="34"/>
+    <rect id="bottom" x="12" y="58" width="42" height="34"/>
+    <path id="house" d="M 116 48 V 28 L 134 13 L 152 28 V 48 H 116.8"/>
+    <circle id="hole" cx="75" cy="31" r="8"/>
+    <circle id="hole2" cx="75" cy="31" r="8"/>
+    <rect id="dot" x="104" y="80" width="0.5" height="0.5"/>
+    <path id="heart" d="M 78 88 C 60 74 62 60 71 60 C 75 60 78 64 78 67 C 78 64 81 60 85 60 C 94 60 96 74 78 88 Z"/>
+  </g>
+  <text id="name" x="116" y="80" style="font-family:sans-serif;font-size:13px;fill:#1a1a1a">Birdy</text>
+</svg>

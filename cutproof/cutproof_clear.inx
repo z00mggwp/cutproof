@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+  <name>Remove Marks</name>
+  <id>io.github.z00mggwp.cutproof.clear</id>
+  <param name="job" type="string" gui-hidden="true">clear</param>
+  <effect needs-live-preview="false">
+    <object-type>all</object-type>
+    <effects-menu>
+      <submenu name="Cut Proof"/>
+    </effects-menu>
+    <menu-tip>Takes the numbered rings away</menu-tip>
+  </effect>
+  <script>
+    <command location="inx" interpreter="python">cutproof.py</command>
+  </script>
+</inkscape-extension>
