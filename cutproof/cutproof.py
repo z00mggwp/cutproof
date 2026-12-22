@@ -33,6 +33,16 @@ def number(value, default=1.0):
         return default
 
 
+def to_page(element):
+    """How the element is moved and scaled on the page. Inkscape 1.1 mixes the size of the page into its own answer."""
+    total = inkex.Transform()
+    while element is not None and element.getparent() is not None:
+        move = inkex.Transform(element.get("transform"))
+        total = move @ total if hasattr(move, "__matmul__") else move * total
+        element = element.getparent()
+    return total
+
+
 def visible_things(node, hidden=False):
     """Everything that is drawn, as (element, is it hidden?), without marks and definitions."""
     for child in node:
@@ -68,7 +78,7 @@ class Drawing:
     def lines(self, element):
         """The outline as a list of parts, each a list of curves with four points, in mm."""
         path = element.path if isinstance(element, inkex.PathElement) else element.get_path()
-        curves = Path(path).to_absolute().transform(element.composed_transform()).to_superpath()
+        curves = Path(path).to_absolute().transform(to_page(element)).to_superpath()
         parts = []
         for sub in curves:
             points = [tuple(tuple(v * self.mm for v in p) for p in knot) for knot in sub]
@@ -90,7 +100,7 @@ class Drawing:
                 end = d
             if part and dist(part[0][0], part[-1][3]) < 1e-3:
                 path.append(inkex.paths.ZoneClose())
-        path = path.transform(-element.composed_transform())
+        path = path.transform(-to_page(element))
         if isinstance(element, inkex.PathElement):
             target = element
         else:
@@ -288,12 +298,12 @@ def place(element):
     try:
         if name(element) == "image":
             x, y, w, h = (number(element.get(k), 0.0) for k in ("x", "y", "width", "height"))
-            return tuple(element.composed_transform().apply_to_point((x + w / 2, y + h / 2)))
+            return tuple(to_page(element).apply_to_point((x + w / 2, y + h / 2)))
         if name(element) == "text":
             x = element.get("x") or next((t.get("x") for t in element if t.get("x")), "0")
             y = element.get("y") or next((t.get("y") for t in element if t.get("y")), "0")
-            return tuple(element.composed_transform().apply_to_point((number(x.split()[0], 0.0), number(y.split()[0], 0.0))))
-        box = element.bounding_box(element.getparent().composed_transform())
+            return tuple(to_page(element).apply_to_point((number(x.split()[0], 0.0), number(y.split()[0], 0.0))))
+        box = element.bounding_box(to_page(element.getparent()))
         return tuple(box.center) if box else None
     except Exception:  # only the ring is missing then, the text still names the object
         return None
