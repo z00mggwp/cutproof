@@ -1,3 +1,5 @@
+> **Note:** This project is no longer actively developed. The code and releases stay available.
+
 # Cut Proof
 
 **Is this drawing ready for the laser cutter?**
